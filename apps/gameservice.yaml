@@ -65,7 +65,7 @@ spec:
       maxReplicas: 10 # stress test 2026-11-27: hit the chart's 5 while the node used 1.7 of 5 cores
     image:
       repository: ghcr.io/6-sem-musik-quiz/gameservice
-      tag: 51-aade6f4c-1795789572 # {"$imagepolicy": "quiz:gameservice:tag"}
+      tag: 53-afa1a285-1796066214 # {"$imagepolicy": "quiz:gameservice:tag"}
     env:
       # Called inside the cluster (not through the edge) for the songs of a new game:
       # GET /api/playlists/{id}/songs/random. Without it the app falls back to its local-dev
