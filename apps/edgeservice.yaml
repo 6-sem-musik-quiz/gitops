@@ -24,7 +24,7 @@ spec:
     template:
       engineVersion: v2
       data:
-        ConnectionStrings__Redis: "redis-master.quiz.svc.cluster.local:6379,password={{ .redisPassword }}"
+        ConnectionStrings__Redis: "redis.quiz.svc.cluster.local:26379,serviceName=mymaster,password={{ .redisPassword }}" # Sentinel: finds the current master
         Jwt__SigningKey: "{{ .jwtSigningKey }}"
   data:
     - secretKey: redisPassword
