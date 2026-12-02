@@ -1,8 +1,18 @@
-# Redis: the active lobbies (LobbyService), the running games (GameService, ADR-0004)
-# and the SignalR backplane for both. Same setup as the class file redis-values.yaml:
-# one instance, no disk.
-# Password in OpenBao at kv/quiz/redis (property: password).
-# Services reach it at redis-master.quiz.svc.cluster.local:6379.
+# Redis: the active lobbies (LobbyService), the running games (GameService, ADR-0004), the SignalR
+# backplane for both, EdgeService's maintenance flags and StatisticService's leaderboard cache.
+#
+# Replication with Sentinel: 3 pods (redis-node-0..2), each running Redis plus a Sentinel. One Redis
+# is the master (all writes), the other two are replicas that copy everything. The Sentinels watch
+# the master; if it is down for downAfterMilliseconds, 2 of the 3 (quorum) agree and promote a replica.
+# Each pod has its own disk (append-only file), so a restart does not lose the lobbies and games.
+#
+# Services do NOT connect to a fixed Redis host any more. They ask the Sentinels who the master is:
+#   redis.quiz.svc.cluster.local:26379,serviceName=mymaster,password=...
+# StackExchange.Redis does this by itself when the connection string has serviceName=, and follows the
+# master after a failover. (The chart's "master service" that always points at the master needs RBAC,
+# which quiz-helm may not create, so it stays off.)
+#
+# Password in OpenBao at kv/quiz/redis (property: password). The Sentinels use the same password.
 
 # The password, from OpenBao, as the Secret the chart reads.
 apiVersion: external-secrets.io/v1
@@ -36,14 +46,19 @@ spec:
         kind: HelmRepository
         name: bitnami
   values:
-    architecture: standalone           # one instance, no replicas
-    auth:                              # password from the Secret above
+    architecture: replication          # one master + replicas (was: standalone)
+    auth:                              # password from the Secret above, also for the Sentinels
       enabled: true
+      sentinel: true
       existingSecret: redis-auth
       existingSecretPasswordKey: redis-password
-    master:
+    # With Sentinel on, the chart runs every Redis in the "replica" StatefulSet (redis-node-N);
+    # which one is master is decided at runtime by the Sentinels.
+    replica:
+      replicaCount: 3                  # 1 master + 2 replicas; 3 Sentinels for a quorum of 2
       persistence:
-        enabled: false   # no disk: after a Redis restart the lobbies and running games are gone (ADR-0004)
+        enabled: true                  # append-only file on disk: a restart keeps lobbies and games
+        size: 1Gi
       resourcesPreset: none            # use our own requests and limits below
       resources:
         requests:
@@ -51,7 +66,20 @@ spec:
           memory: 64Mi
         limits:
           memory: 256Mi
-    # redis_exporter as a sidecar on :9121, scraped by the homelab Prometheus
+    sentinel:
+      enabled: true
+      masterSet: mymaster
+      quorum: 2                        # 2 of 3 Sentinels must agree the master is down
+      downAfterMilliseconds: 5000      # master unreachable for 5 s = down (chart default 60 s)
+      failoverTimeout: 30000           # (chart default 180 s)
+      resourcesPreset: none
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 64Mi
+    # redis_exporter as a sidecar on :9121 in every pod, scraped by the homelab Prometheus
     # through the ServiceMonitor. Shows in Grafana (Quiz org): hit rate, memory,
     # keys, clients, commands/s. The chart's NetworkPolicy opens 9121 for it.
     metrics:

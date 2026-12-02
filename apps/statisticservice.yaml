@@ -32,7 +32,7 @@ spec:
         Jwt__SigningKey: "{{ .jwtSigningKey }}"
         # SCRUM-195: the weekly leaderboard cache (write-through). Optional: without Redis the
         # leaderboard is read from Postgres, so the HelmRelease does not depend on redis.
-        ConnectionStrings__Redis: "redis-master.quiz.svc.cluster.local:6379,password={{ .redisPassword }}"
+        ConnectionStrings__Redis: "redis.quiz.svc.cluster.local:26379,serviceName=mymaster,password={{ .redisPassword }}" # Sentinel: finds the current master
   # Values fetched from OpenBao: secretKey = the name used in the template above.
   data:
     - secretKey: dbPassword

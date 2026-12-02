@@ -37,7 +37,7 @@ Never edit an image tag by hand; Flux owns the lines with `{"$imagepolicy": ...}
 | userservice, lobbyservice, gameservice, musicservice, statisticservice | inside the cluster only | `http://<name>:8080` |
 | quizdb (primary) | inside the cluster only | `quizdb-postgresql-primary:5432` (read and write) |
 | quizdb (replicas) | inside the cluster only | `quizdb-postgresql-read:5432` (read only) |
-| redis | inside the cluster only | `redis-master:6379` |
+| redis (Sentinel, 1 master + 2 replicas) | inside the cluster only | via Sentinel: `redis:26379`, `serviceName=mymaster` (clients find the current master) |
 | rabbitmq | inside the cluster only | `rabbitmq:5672`, UI on 15672 |
 | garage (S3 API) | inside the cluster only | `http://garage:3900`, region `garage`, path-style |
 | garage (public files) | the internet, through Cloudflare CDN | `https://media.munkcloud.dk/<key>` (bucket `media`) |
