@@ -76,6 +76,6 @@ spec:
       maxReplicas: 10 # stress test 2026-11-27: hit the chart's 5 while the node used 1.7 of 5 cores
     image:
       repository: ghcr.io/6-sem-musik-quiz/statisticservice
-      tag: 46-a19854d8-1795784329 # {"$imagepolicy": "quiz:statisticservice:tag"}
+      tag: 48-0810af77-1796214954 # {"$imagepolicy": "quiz:statisticservice:tag"}
     envFromSecrets: # the Secret made by the ExternalSecret above
       - statisticservice-secrets
